@@ -24,11 +24,10 @@ import { createNotification } from "../../utils/notificationService";
 // API CONFIGURATION
 // =====================================
 
-const API_URL = "https://akshayurja.in/ExpensesApp/ShaheedApis/product.php";
+const API_URL =
+  "https://akshayurja.in/ExpensesApp/ShaheedApis/Ayurveda/fetch.php";
 
-const STOCK_API_URL = "https://akshayurja.in/ExpensesApp/ShaheedApis/stock.php";
-
-const IMAGE_BASE_URL = "http://localhost";
+const IMAGE_BASE_URL = "https://akshayurja.in/ExpensesApp/ShaheedApis/Ayurveda";
 
 // =====================================
 // IMAGE URL HELPER
@@ -50,6 +49,29 @@ const getImageUrl = (image) => {
   }
 
   return `${IMAGE_BASE_URL}/${cleanImage.replace(/^\/+/, "")}`;
+};
+
+// fetch.php may return images as a JSON string or an array.
+const parseImages = (images) => {
+  if (Array.isArray(images)) {
+    return images.filter((image) => typeof image === "string" && image.trim());
+  }
+
+  if (typeof images === "string" && images.trim()) {
+    try {
+      const parsed = JSON.parse(images);
+      if (Array.isArray(parsed)) {
+        return parsed.filter(
+          (image) => typeof image === "string" && image.trim(),
+        );
+      }
+      return [images];
+    } catch {
+      return [images];
+    }
+  }
+
+  return [];
 };
 
 // =====================================
@@ -154,7 +176,7 @@ function ViewProduct({ onAddToCart, wishlistItems = [], onWishlistChange }) {
     .toLowerCase();
 
   // =====================================
-  // FETCH PRODUCT AND STOCK API
+  // FETCH PRODUCTS AND STOCK FROM ONE API
   // =====================================
 
   useEffect(() => {
@@ -165,59 +187,43 @@ function ViewProduct({ onAddToCart, wishlistItems = [], onWishlistChange }) {
         setLoading(true);
         setError("");
 
-        const requestOptions = {
+        const response = await fetch(API_URL, {
           method: "GET",
-          credentials: "include",
           headers: {
             Accept: "application/json",
           },
           signal: controller.signal,
-        };
+        });
 
-        const [productResponse, stockResponse] = await Promise.all([
-          fetch(API_URL, requestOptions),
-          fetch(STOCK_API_URL, requestOptions),
-        ]);
-
-        if (!productResponse.ok) {
-          throw new Error(`Product API failed: HTTP ${productResponse.status}`);
+        if (!response.ok) {
+          throw new Error(`Fetch API failed: HTTP ${response.status}`);
         }
 
-        const productResult = await productResponse.json();
+        const result = await response.json();
 
-        if (!productResult.success || !Array.isArray(productResult.data)) {
-          throw new Error(productResult.message || "Product fetch failed.");
+        if (!result.success) {
+          throw new Error(result.message || "Unable to fetch products.");
         }
 
-        // STOCK API DATA
-
-        let stockData = [];
-
-        if (stockResponse.ok) {
-          try {
-            const stockResult = await stockResponse.json();
-
-            if (stockResult.success && Array.isArray(stockResult.data)) {
-              stockData = stockResult.data;
-            }
-          } catch (stockError) {
-            console.warn("Stock API JSON Error:", stockError);
-          }
-        }
+        // fetch.php returns products and stocks in the same response.
+        const productRows = Array.isArray(result.products)
+          ? result.products
+          : [];
+        const stockRows = Array.isArray(result.stocks) ? result.stocks : [];
 
         // PRODUCT DATA
-
-        const productData = productResult.data
+        const productData = productRows
           .filter(
-            (item) => String(item.status || "").toLowerCase() === "active",
+            (item) =>
+              !item.status ||
+              String(item.status).trim().toLowerCase() === "active",
           )
           .map((item) => {
-            const images = Array.isArray(item.images) ? item.images : [];
-
+            const images = parseImages(item.images);
             const productSKU = normalizeSKU(item.sku);
 
             const matchingStock = productSKU
-              ? stockData.find(
+              ? stockRows.find(
                   (stockItem) =>
                     normalizeSKU(stockItem.product_code) === productSKU,
                 )
@@ -226,6 +232,8 @@ function ViewProduct({ onAddToCart, wishlistItems = [], onWishlistChange }) {
             const availableStock = matchingStock
               ? getStockValue(matchingStock)
               : getStockValue(item);
+
+            const stockImage = matchingStock?.image_path;
 
             return {
               id: `product-${item.id}`,
@@ -237,8 +245,12 @@ function ViewProduct({ onAddToCart, wishlistItems = [], onWishlistChange }) {
               stock: availableStock,
               supplier: matchingStock?.supplier_name || item.supplier || "",
               description: item.description || "",
-              image: images.length > 0 ? getImageUrl(images[0]) : cardimg1,
-              images: images.map(getImageUrl),
+              image: getImageUrl(images[0] || stockImage),
+              images: images.length
+                ? images.map(getImageUrl)
+                : stockImage
+                  ? [getImageUrl(stockImage)]
+                  : [],
               oldPrice: Number(item.oldPrice) || null,
               sizes: [],
               source: "product",
@@ -246,8 +258,7 @@ function ViewProduct({ onAddToCart, wishlistItems = [], onWishlistChange }) {
           });
 
         // STOCK DATA
-
-        const formattedStock = stockData.map((item) => ({
+        const formattedStock = stockRows.map((item) => ({
           id: `stock-${item.id}`,
           originalId: item.id,
           name: item.product_name || "Unnamed Product",
@@ -264,8 +275,7 @@ function ViewProduct({ onAddToCart, wishlistItems = [], onWishlistChange }) {
           source: "stock",
         }));
 
-        // MERGE PRODUCT AND STOCK
-
+        // SHOW BOTH PRODUCT AND STOCK RECORDS
         const allProducts = [...productData, ...formattedStock];
 
         if (!controller.signal.aborted) {
@@ -276,7 +286,6 @@ function ViewProduct({ onAddToCart, wishlistItems = [], onWishlistChange }) {
 
             allProducts.forEach((product) => {
               const current = previous[product.id] || 1;
-
               updated[product.id] =
                 product.stock > 0 ? Math.min(current, product.stock) : 1;
             });

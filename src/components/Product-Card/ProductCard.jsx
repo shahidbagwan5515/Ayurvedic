@@ -24,20 +24,33 @@ import { createNotification } from "../../utils/notificationService";
 // API CONFIGURATION
 // =====================================
 
-const API_URL = "https://akshayurja.in/ExpensesApp/ShaheedApis/product.php";
+const API_URL =
+  "https://akshayurja.in/ExpensesApp/ShaheedApis/Ayurveda/fetch.php";
 
-const STOCK_API_URL = "https://akshayurja.in/ExpensesApp/ShaheedApis/stock.php";
-
-const IMAGE_BASE_URL = "http://localhost";
-
+const IMAGE_BASE_URL =
+  "https://akshayurja.in/ExpensesApp/ShaheedApis/Ayurveda/ShaheedApis";
 // =====================================
-// IMAGE URL HELPER
+// IMAGE HELPERS
 // =====================================
+
+const parseImages = (images) => {
+  if (!images) return [];
+  if (Array.isArray(images)) return images;
+
+  if (typeof images === "string") {
+    try {
+      const parsed = JSON.parse(images);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return images.trim() ? [images.trim()] : [];
+    }
+  }
+
+  return [];
+};
 
 const getImageUrl = (image) => {
-  if (!image || typeof image !== "string") {
-    return cardimg1;
-  }
+  if (!image || typeof image !== "string") return cardimg1;
 
   const cleanImage = image.trim();
 
@@ -152,6 +165,10 @@ function ProductCard({
   // FETCH PRODUCT + STOCK API
   // =====================================
 
+  // =====================================
+  // FETCH PRODUCTS + STOCK FROM ONE API
+  // =====================================
+
   useEffect(() => {
     const controller = new AbortController();
 
@@ -160,64 +177,45 @@ function ProductCard({
         setLoading(true);
         setError("");
 
-        const requestOptions = {
+        const response = await fetch(API_URL, {
           method: "GET",
           credentials: "include",
           headers: {
             Accept: "application/json",
           },
           signal: controller.signal,
-        };
+        });
 
-        const [productResponse, stockResponse] = await Promise.all([
-          fetch(API_URL, requestOptions),
-          fetch(STOCK_API_URL, requestOptions),
-        ]);
-
-        if (!productResponse.ok) {
-          throw new Error(`Product API failed: ${productResponse.status}`);
+        if (!response.ok) {
+          throw new Error(`Fetch API failed: ${response.status}`);
         }
 
-        const productResult = await productResponse.json();
+        const result = await response.json();
+        console.log("FETCH API RESPONSE:", result);
 
-        if (!productResult.success || !Array.isArray(productResult.data)) {
-          throw new Error(productResult.message || "Unable to fetch products.");
+        if (!result || result.success !== true) {
+          throw new Error(result?.message || "Unable to fetch products.");
         }
 
-        // STOCK API DATA
+        // fetch.php returns products, stocks, categories and users.
+        const productData = Array.isArray(result.products)
+          ? result.products
+          : [];
 
-        let stockData = [];
+        const stockData = Array.isArray(result.stocks) ? result.stocks : [];
 
-        if (stockResponse.ok) {
-          try {
-            const stockResult = await stockResponse.json();
-
-            console.log("STOCK API RESPONSE:", stockResult);
-
-            if (stockResult.success && Array.isArray(stockResult.data)) {
-              stockData = stockResult.data;
-            }
-          } catch (stockError) {
-            console.warn("Stock API JSON Error:", stockError);
-          }
-        } else {
-          console.warn("Stock API unavailable:", stockResponse.status);
-        }
-
-        console.log("PRODUCT API RESPONSE:", productResult);
-
-        // FORMAT PRODUCTS
-
-        const formattedProducts = productResult.data
+        const formattedProducts = productData
           .filter(
             (product) =>
-              String(product.status || "").toLowerCase() === "active",
+              String(product.status || "")
+                .trim()
+                .toLowerCase() === "active",
           )
           .map((product) => {
-            const images = Array.isArray(product.images) ? product.images : [];
-
+            const productImages = parseImages(product.images);
             const productSKU = normalizeSKU(product.sku);
 
+            // Match products.sku with stocks.product_code.
             const matchingStock = productSKU
               ? stockData.find(
                   (stockItem) =>
@@ -229,39 +227,23 @@ function ProductCard({
               ? getStockValue(matchingStock)
               : getStockValue(product);
 
-            const formattedProduct = {
+            const imageUrls = productImages.map(getImageUrl);
+
+            return {
               ...product,
-
               id: Number(product.id),
-
               name: product.name || "Unnamed Product",
-
               sku: product.sku || "",
-
               category: product.category || "Ayurvedic Medicine",
-
               description: product.description || "",
-
               price: Number(product.price) || 0,
-
               stock: availableStock,
-
               supplier: matchingStock?.supplier_name || product.supplier || "",
-
-              images: images.map(getImageUrl),
-
-              image: images.length > 0 ? getImageUrl(images[0]) : cardimg1,
-
+              images: imageUrls,
+              image: imageUrls.length > 0 ? imageUrls[0] : cardimg1,
               sizes: [],
-
               oldPrice: Number(product.oldPrice) || null,
             };
-
-            console.log(
-              `${formattedProduct.name} | SKU: ${formattedProduct.sku} | Stock: ${formattedProduct.stock}`,
-            );
-
-            return formattedProduct;
           });
 
         console.log("FINAL PRODUCTS WITH STOCK:", formattedProducts);
@@ -274,7 +256,6 @@ function ProductCard({
 
             formattedProducts.forEach((product) => {
               const previousQuantity = previous[product.id] || 1;
-
               updated[product.id] =
                 product.stock > 0
                   ? Math.min(previousQuantity, product.stock)
@@ -303,7 +284,6 @@ function ProductCard({
     };
   }, [refreshKey]);
 
-  // =====================================
   // SEND PRODUCTS TO PARENT
   // =====================================
 

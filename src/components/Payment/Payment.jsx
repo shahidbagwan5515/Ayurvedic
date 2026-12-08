@@ -3,7 +3,8 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import "./Payment.css";
 import { createNotification } from "../../utils/notificationService";
 
-const PAYMENT_API = "https://akshayurja.in/ExpensesApp/ShaheedApis/payment.php";
+const PAYMENT_API =
+  "https://akshayurja.in/ExpensesApp/ShaheedApis/ShaheedApis/payment.php";
 
 // =====================================
 // GET LOGGED IN USER ID

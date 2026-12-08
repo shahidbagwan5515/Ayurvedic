@@ -31,13 +31,14 @@ import { createNotification } from "./utils/notificationService";
 // API CONFIGURATION
 // =====================================
 
-const CART_API = "https://akshayurja.in/ExpensesApp/ShaheedApis/cart.php";
+const CART_API =
+  "https://akshayurja.in/ExpensesApp/ShaheedApis/ShaheedApis/cart.php";
 
 const WISHLIST_API =
-  "https://akshayurja.in/ExpensesApp/ShaheedApis/wishlist.php";
+  "https://akshayurja.in/ExpensesApp/ShaheedApis/ShaheedApis/wishlist.php";
 
 const ORDERS_API =
-  "https://akshayurja.in/ExpensesApp/ShaheedApis/CustomerOrder_history.php";
+  "https://akshayurja.in/ExpensesApp/ShaheedApis/ShaheedApis/CustomerOrder_history.php";
 
 // GET LOGGED-IN USER ID
 // =====================================

@@ -12,7 +12,7 @@ function Signup() {
   const navigate = useNavigate();
 
   const API_URL =
-    "http://localhost/Admin-Panel/Dashboard/ShaheedApis/signup.php";
+    "https://akshayurja.in/ExpensesApp/ShaheedApis/ShaheedApis/signup.php";
 
   const [form, setForm] = useState({
     name: "",

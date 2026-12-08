@@ -9,7 +9,7 @@ import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import "./Login.css";
 
 const API_URL =
-  "http://localhost/Admin-Panel/Dashboard/ShaheedApis/CustomerLogin.php";
+  "https://akshayurja.in/ExpensesApp/ShaheedApis/ShaheedApis/CustomerLogin.php";
 function Login({ open, onClose }) {
   const navigate = useNavigate();
 

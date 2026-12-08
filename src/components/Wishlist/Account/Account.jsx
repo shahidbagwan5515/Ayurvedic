@@ -15,7 +15,8 @@ import ArrowForwardIosIcon from "@mui/icons-material/ArrowForwardIos";
 // API URL
 // =====================================
 
-const ACCOUNT_API = "https://akshayurja.in/ExpensesApp/ShaheedApis/signup.php";
+const ACCOUNT_API =
+  "https://akshayurja.in/ExpensesApp/ShaheedApis/ShaheedApis/signup.php";
 
 // =====================================
 // GET STORED USER

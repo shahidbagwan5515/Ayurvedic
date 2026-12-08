@@ -13,7 +13,8 @@ import AccessTimeOutlinedIcon from "@mui/icons-material/AccessTimeOutlined";
 import { getNotificationUserId } from "../../utils/notificationService";
 
 const API_URL =
-  "https://akshayurja.in/ExpensesApp/ShaheedApis/Customer_Notifications.php";
+  "https://akshayurja.in/ExpensesApp/ShaheedApis/ShaheedApis/Customer_Notifications.php";
+
 // Get actual logged-in user
 const getLoggedInUserId = () => {
   try {

@@ -1,5 +1,5 @@
 const NOTIFICATION_API =
-  "https://akshayurja.in/ExpensesApp/ShaheedApis/Customer_Notifications.php";
+  "https://akshayurja.in/ExpensesApp/ShaheedApis/ShaheedApis/Customer_Notifications.php";
 
 // =====================================
 // GET LOGGED-IN USER ID
